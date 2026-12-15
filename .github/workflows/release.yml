@@ -21,13 +21,24 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: stable  # как при локальной сборке; go.mod требует ≥ 1.25
 
       - name: Тесты
         run: go test ./...
 
+      # Wails CLI 2.11.0 собран со старым golang.org/x/tools и на новых Go падает
+      # ("package context without types was imported"). Собираем его с x/tools v0.54.0.
       - name: Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v2.11.0 https://github.com/wailsapp/wails.git "$env:RUNNER_TEMP/wails"
+          Push-Location "$env:RUNNER_TEMP/wails/v2"
+          go get golang.org/x/tools@v0.54.0
+          go mod tidy
+          go install ./cmd/wails
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Pop-Location
+          wails version
 
       - name: Сборка exe
         shell: pwsh

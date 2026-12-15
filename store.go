@@ -22,12 +22,30 @@ var (
 )
 
 // Store хранит все данные в одном JSON-файле и перезаписывает его после
-// каждого изменения.
+// каждого изменения. Файл могут менять сразу несколько процессов (окно
+// и MCP-сервер для чата), поэтому каждое изменение идёт под межпроцессной
+// блокировкой (*.lock) и начинается с перечитывания файла, если его успел
+// поменять кто-то другой. Так ни одна правка не затирает чужую.
 type Store struct {
-	mu   sync.Mutex
-	path string
-	data Data
-	now  func() time.Time
+	mu    sync.Mutex
+	path  string
+	data  Data
+	stamp fileStamp // каким файл был, когда мы его последний раз читали/писали
+	now   func() time.Time
+}
+
+// fileStamp — дешёвый признак того, что файл изменился.
+type fileStamp struct {
+	mod  time.Time
+	size int64
+}
+
+func statStamp(path string) (fileStamp, error) {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return fileStamp{}, err
+	}
+	return fileStamp{mod: fi.ModTime(), size: fi.Size()}, nil
 }
 
 // DataPath — путь к файлу данных: %APPDATA%\todo-list\tracker.json.
@@ -47,6 +65,14 @@ func DataPath() (string, error) {
 // Файл повреждён — переименовывает его в *.broken-<время> и начинает заново.
 func OpenStore(path string) (*Store, error) {
 	s := &Store{path: path, now: time.Now}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	unlock, err := lockFile(path)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 
 	raw, err := os.ReadFile(path)
 	switch {
@@ -73,6 +99,7 @@ func OpenStore(path string) (*Store, error) {
 	}
 	fillNils(&d)
 	s.data = d
+	s.stamp, _ = statStamp(path)
 	return s, nil
 }
 
@@ -82,21 +109,71 @@ func (s *Store) reset(d Data) error {
 		return fmt.Errorf("не удалось создать файл данных: %w", err)
 	}
 	s.data = d
+	s.stamp, _ = statStamp(s.path)
 	return nil
 }
 
-// Snapshot возвращает независимую копию всех данных.
+// refreshLocked перечитывает файл, если его изменил другой процесс.
+// Вызывать под s.mu.
+func (s *Store) refreshLocked() error {
+	st, err := statStamp(s.path)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil // файл удалили — следующая запись создаст его заново
+		}
+		return err
+	}
+	if st == s.stamp {
+		return nil
+	}
+	raw, err := os.ReadFile(s.path)
+	if err != nil {
+		return err
+	}
+	var d Data
+	if err := json.Unmarshal(raw, &d); err != nil {
+		return fmt.Errorf("файл данных изменён извне и не читается: %w", err)
+	}
+	if d.Version > dataVersion {
+		return errors.New("файл данных записан более новой версией программы — обновите её")
+	}
+	fillNils(&d)
+	s.data, s.stamp = d, st
+	return nil
+}
+
+// ChangedOnDisk — файл изменил кто-то другой (например, чат через MCP).
+func (s *Store) ChangedOnDisk() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st, err := statStamp(s.path)
+	return err == nil && st != s.stamp
+}
+
+// Snapshot возвращает независимую копию всех данных (свежих: если файл
+// изменился на диске, он перечитывается).
 func (s *Store) Snapshot() Data {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_ = s.refreshLocked() // не читается — отдаём последнее известное
 	return cloneData(s.data)
 }
 
-// mutate применяет fn к копии данных, записывает её на диск и только после
-// успешной записи делает текущей. При любой ошибке данные не меняются.
+// mutate: блокировка файла → перечитать, если менялся → применить fn к копии →
+// записать → только после успешной записи сделать копию текущей.
+// При любой ошибке данные не меняются.
 func (s *Store) mutate(fn func(d *Data) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	unlock, err := lockFile(s.path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := s.refreshLocked(); err != nil {
+		return err
+	}
 
 	next := cloneData(s.data)
 	if err := fn(&next); err != nil {
@@ -107,9 +184,9 @@ func (s *Store) mutate(fn func(d *Data) error) error {
 		return fmt.Errorf("не удалось сохранить данные: %w", err)
 	}
 	s.data = next
+	s.stamp, _ = statStamp(s.path)
 	return nil
 }
-
 func cloneData(d Data) Data {
 	raw, err := json.Marshal(d)
 	if err != nil {

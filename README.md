@@ -44,6 +44,31 @@
 - **Настройки:** автозапуск с Windows (HKCU\…\Run, без прав администратора), «открывать свёрнутым», 5 тем.
 - Горячие клавиши: `Ctrl+N` — новая задача, `Ctrl+F` — поиск, `Esc` — закрыть карточку.
 
+## Работа из чата с Claude (MCP)
+
+`todo-list.exe --mcp` — MCP-сервер на stdin/stdout: модель в чате видит задачи и может их менять
+(«что горит на этой неделе?», «отметь в Видео #3 сценарий», «перенеси дедлайн на пятницу»).
+Сеть не нужна, данные — тот же `tracker.json`. Готовые настройки с путём к exe — в «Настройки → Подключение к Claude».
+
+- **Claude Desktop** — в `claude_desktop_config.json`:
+  ```json
+  { "mcpServers": { "todo-list": { "command": "D:\\Programs\\todo-list\\todo-list.exe", "args": ["--mcp"] } } }
+  ```
+- **Claude Code:** `claude mcp add --scope user todo-list -- "D:\Programs\todo-list\todo-list.exe" --mcp`
+
+Инструменты: `list_projects`, `project_overview`, `list_labels`, `list_tasks`, `get_task`, `create_task`, `update_task`,
+`start_task`, `set_stage`, `complete_task`, `reopen_task`, `check_items`, `add_item`, `remove_item`,
+`create_similar_task`, `create_project`, `create_label`, `delete_task`.
+Задачу и проект можно указать ссылкой, id или названием. Следующую задачу по шаблону модель создаёт
+только после вашего «да» — это прописано в инструкциях сервера.
+
+**Ссылки.** Кнопка 🔗 в карточке задачи и у проекта копирует `todo-list://task/<id>` / `todo-list://project/<id>` —
+вставьте её в чат, чтобы привязать разговор к задаче или проекту. Релизная сборка регистрирует схему
+`todo-list://` для текущего пользователя (HKCU\Software\Classes), и клик по такой ссылке открывает задачу в окне.
+
+**Окно и чат одновременно.** Запись идёт под блокировкой файла (`tracker.json.lock`) с перечитыванием перед
+изменением, поэтому правки окна и чата не затирают друг друга; окно подхватывает изменения из чата за секунду.
+
 ## Релизы
 
 Релиз собирает GitHub Actions (`.github/workflows/release.yml`) при пуше тега `v*`:

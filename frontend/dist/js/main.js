@@ -13,6 +13,7 @@ import { renderList } from './views/list.js';
 import { renderManage } from './views/manage.js';
 import { renderSettings } from './views/settings.js';
 import { startUpdateChecks } from './updates.js';
+import { startLinks } from './links.js';
 import { renderTaskPanel } from './views/task.js';
 
 const root = document.getElementById('app');
@@ -100,6 +101,7 @@ applyTheme(); // до загрузки данных, чтобы не мигал�
     await ready();
     setRenderer(renderApp);
     await reload();
+    startLinks(); // ссылки todo-list:// и правки из чата
     startUpdateChecks(); // не ждём: сеть может быть медленной
   } catch (e) {
     root.replaceChildren(h('div', { class: 'tile boot error' }, errorText(e)));

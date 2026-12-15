@@ -13,7 +13,10 @@ type App struct {
 
 func NewApp(store *Store) *App { return &App{store: store} }
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	go a.watchData(ctx) // правки из чата (MCP) — сразу в окно
+}
 
 func (a *App) ctxOrBackground() context.Context {
 	if a.ctx != nil {

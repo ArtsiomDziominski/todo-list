@@ -8,12 +8,13 @@ import { updates, checkForUpdates, installUpdate, openReleasePage } from '../upd
 
 let settings = null; // ответ GetSettings; грузим при входе на экран
 let loading = false;
+let mcpInfo = null; // готовые настройки MCP для Claude
 
 async function load() {
   if (loading) return;
   loading = true;
   try {
-    settings = await api.GetSettings();
+    [settings, mcpInfo] = await Promise.all([api.GetSettings(), api.GetMCPInfo()]);
   } catch (e) {
     toast(errorText(e), 'error');
   } finally {
@@ -87,6 +88,28 @@ export function renderSettings() {
     row('Устанавливать автоматически', 'Если новая версия нашлась при запуске — скачать, проверить и перезапуститься. Во время работы приложение само не перезапускается.',
       toggle({ label: 'Устанавливать автоматически', checked: state.ui.autoInstallUpdates, disabled: !state.ui.autoCheckUpdates, onchange: (on) => setUI({ autoInstallUpdates: on }) })));
 
+  const m = mcpInfo;
+  const copyBtn = (text, what) => h('button', {
+    class: 'btn small',
+    onclick: () => api.CopyText(text).then(() => toast(`${what} скопирован(а)`, 'success'), (e) => toast(errorText(e), 'error')),
+  }, 'Копировать');
+  const chat = h('section', { class: 'tile settings-tile' },
+    h('h2', null, 'Подключение к Claude (чат)'),
+    h('div', { class: 'muted small' },
+      'Модель в чате сможет смотреть и менять задачи: «что горит на этой неделе?», «отметь в Видео #3 сценарий», ',
+      '«перенеси дедлайн на пятницу». Работает локально через MCP — данные никуда не отправляются, кроме самого чата.'),
+    !m ? h('div', { class: 'hint' }, 'Загрузка…') : [
+      h('div', { class: 'setting-title' }, 'Claude Desktop'),
+      h('div', { class: 'muted small' }, 'Настройки Claude → Разработчик → «Изменить конфигурацию». Добавьте в файл блок ниже (если там уже есть mcpServers — только строку todo-list) и перезапустите Claude.'),
+      h('div', { class: 'code-row' }, h('pre', { class: 'code-block' }, m.desktopConfig), copyBtn(m.desktopConfig, 'Блок настроек')),
+      h('div', { class: 'setting-title' }, 'Claude Code'),
+      h('div', { class: 'code-row' }, h('pre', { class: 'code-block' }, m.codeCommand), copyBtn(m.codeCommand, 'Команда')),
+      h('div', { class: 'muted small' },
+        'Чтобы указать модели конкретную задачу или проект, нажмите 🔗 в карточке задачи или у проекта и вставьте ссылку в чат. ',
+        m.linksEnabled ? 'Ссылки todo-list:// из чата открываются в этом окне.' : 'Ссылки todo-list:// начнут открываться в окне в релизной сборке.'),
+      h('div', { class: 'muted small' }, `Путь к программе: ${m.exePath}. Если перенесёте exe — обновите настройку в Claude.`),
+    ]);
+
   const look = h('section', { class: 'tile settings-tile' },
     h('h2', null, 'Оформление'),
     h('div', { class: 'theme-cards', role: 'radiogroup', 'aria-label': 'Тема' }, THEMES.map((t) => h('button', {
@@ -106,6 +129,6 @@ export function renderSettings() {
 
   return [
     h('div', { class: 'view-head' }, h('h1', null, 'Настройки')),
-    h('div', { class: 'settings-grid' }, startup, upd, look, data),
+    h('div', { class: 'settings-grid' }, startup, upd, chat, look, data),
   ];
 }

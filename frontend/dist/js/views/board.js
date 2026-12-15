@@ -8,6 +8,7 @@ import { byDeadline, getTask, isDueSoon, isOverdue, hasStages, progressOf, scope
 import { deadlineBadge, emptyState, labelChip, progressBar, projectName } from '../components.js';
 import { completeTask, createTask, moveToStage, reopenTask, resetTask } from '../flows.js';
 import { makeDraggable, setDropHandler } from '../drag.js';
+import { copyProjectLink } from '../links.js';
 
 // ---------- раскладка по колонкам ----------
 
@@ -151,6 +152,7 @@ function lane(l, opts) {
   return h('section', { class: 'lane', style: { '--label': l.label.color } },
     h('header', { class: 'lane-head' },
       h('h2', null, l.project.name),
+      h('button', { class: 'icon-btn', title: 'Копировать ссылку на проект для чата', onclick: () => copyProjectLink(l.project) }, '🔗'),
       labelChip(l.label),
       h('span', { class: 'muted small' }, `активных: ${active}`),
       h('span', { class: 'spacer' }),

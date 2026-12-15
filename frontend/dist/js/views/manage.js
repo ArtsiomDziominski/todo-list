@@ -7,6 +7,7 @@ import { state, setUI, run, render } from '../state.js';
 import { getLabel } from '../model.js';
 import { createProject } from '../flows.js';
 import { plural } from '../dates.js';
+import { copyProjectLink } from '../links.js';
 
 const COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#84cc16', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6', '#64748b'];
 
@@ -84,6 +85,7 @@ function projectsTile() {
           onchange: (e) => run(() => api.RenameProject(p.id, e.target.value)),
         }),
         h('span', { class: 'muted small' }, tasksText(n)),
+        h('button', { class: 'icon-btn', title: 'Копировать ссылку на проект для чата', onclick: () => copyProjectLink(p) }, '🔗'),
         h('button', {
           class: 'icon-btn',
           title: n ? 'Нельзя удалить: в проекте есть задачи' : 'Удалить проект',

@@ -7,6 +7,7 @@ import { state, setUI, run, render } from '../state.js';
 import { getTask, isOverdue, isDueSoon, hasStages, progressOf, taskProgress, STATUS_LABEL } from '../model.js';
 import { deadlineBadge, labelChip, progressBar } from '../components.js';
 import { formatStamp, todayISO, addDaysISO } from '../dates.js';
+import { copyTaskLink } from '../links.js';
 import { completeTask, createSimilarTask, deleteTask, nextStage, prevStage, reopenTask, resetTask, startTask } from '../flows.js';
 
 const info = (t) => ({ projectId: t.projectId, title: t.title, description: t.description, deadline: t.deadline });
@@ -19,6 +20,7 @@ function headerTile(t) {
     h('div', { class: 'panel-top' },
       labelChip(t) ?? h('span', { class: 'muted small' }, 'без метки'),
       h('span', { class: 'panel-tools' },
+        h('button', { class: 'icon-btn', title: 'Копировать ссылку для чата', onclick: () => copyTaskLink(t) }, '🔗'),
         h('button', { class: 'icon-btn', title: 'Создать такую же задачу', onclick: () => createSimilarTask(t) }, '⧉'),
         h('button', { class: 'icon-btn', title: 'Закрыть (Esc)', onclick: () => setUI({ openTaskId: null }) }, '✕'))),
     h('textarea', {
