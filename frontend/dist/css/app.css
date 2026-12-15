@@ -578,3 +578,15 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .theme-card[data-preview="midnight"] .theme-swatch i:nth-child(1) { background: #070b16; }
 .theme-card[data-preview="midnight"] .theme-swatch i:nth-child(2) { background: #0e1424; }
 .theme-card[data-preview="midnight"] .theme-swatch i:nth-child(3) { background: #4cc2ff; }
+
+/* ====== Обновления ====== */
+.update-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
+.release-notes {
+  white-space: pre-wrap; font-size: 12px; color: var(--muted); max-height: 120px; overflow: auto;
+  padding: 10px 12px; border-radius: 10px; background: var(--tile); border: 1px solid var(--line);
+}

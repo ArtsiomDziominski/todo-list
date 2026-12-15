@@ -1,9 +1,12 @@
 package main
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -17,6 +20,9 @@ import (
 var assets embed.FS
 
 func main() {
+	waitForPreviousInstance(os.Args[1:]) // после обновления: ждём, пока закроется старая версия
+	cleanupOldExe()
+
 	path, err := DataPath()
 	if err != nil {
 		log.Fatalf("не удалось определить папку для данных: %v", err)
@@ -45,7 +51,7 @@ func main() {
 		OnStartup:        app.startup,
 		WindowStartState: state,
 		SingleInstanceLock: &options.SingleInstanceLock{
-			UniqueId:               "todo-list-tracker-7d2f",
+			UniqueId:               lockID(path), // одно окно на один файл данных
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) { app.showWindow() },
 		},
 		Bind: []interface{}{
@@ -58,4 +64,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// lockID — имя блокировки «одно окно»: своё для каждого файла данных.
+func lockID(dataPath string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(dataPath)))
+	return "todo-list-tracker-" + hex.EncodeToString(sum[:8])
 }

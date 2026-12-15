@@ -6,7 +6,7 @@ import { api, errorText } from './api.js';
 import { toast } from './dom.js';
 
 const PREFS_KEY = 'tracker.ui.v2';
-const PERSISTED = ['view', 'projectId', 'showDoneOnBoard', 'list', 'theme'];
+const PERSISTED = ['view', 'projectId', 'showDoneOnBoard', 'list', 'theme', 'autoCheckUpdates', 'autoInstallUpdates'];
 
 export const state = {
   data: { projects: [], labels: [], tasks: [] },
@@ -17,6 +17,8 @@ export const state = {
     list: { status: 'active', labelId: 'all', overdueOnly: false, sortDir: 'asc' },
     theme: 'system', // system | light | dark | sand | midnight
     search: '', // не сохраняется между запусками
+    autoCheckUpdates: true, // проверять обновления при запуске и раз в 6 часов
+    autoInstallUpdates: true, // найдено при запуске — установить и перезапуститься
     openTaskId: null,
     manageLabelId: null,
     stageOpen: {}, // id стадии задачи → раскрыта ли (переопределяет «текущая раскрыта»)

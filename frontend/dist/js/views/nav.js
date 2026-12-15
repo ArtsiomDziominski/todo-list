@@ -6,6 +6,7 @@ import { createProject, createTask } from '../flows.js';
 import { isOverdue } from '../model.js';
 import { confirmLeaveLabelEditor } from './manage.js';
 import { resetSettings } from './settings.js';
+import { updates, installUpdate } from '../updates.js';
 
 const SECTIONS = [
   { key: 'board', label: 'Доска', icon: '▦' },
@@ -76,6 +77,10 @@ export function renderNav() {
       state.data.projects.map((p) => projectBtn(p.id, p.name)),
       !state.data.projects.length && h('div', { class: 'hint' }, 'Проектов пока нет — создайте первый.')),
     h('div', { class: 'nav-foot' },
+      updates.info?.available && h('div', { class: 'update-banner' },
+        h('div', null, h('b', null, `Версия ${updates.info.latest}`), ' готова'),
+        h('button', { class: 'btn primary small', disabled: updates.installing, onclick: () => installUpdate() },
+          updates.installing ? 'Обновляю…' : 'Обновить')),
       h('div', { class: 'nav-head' }, h('span', null, 'Тема')),
       h('div', { class: 'theme-picker', role: 'radiogroup', 'aria-label': 'Тема' }, THEMES.map((t) => h('button', {
         class: `theme-btn${state.ui.theme === t.key ? ' active' : ''}`,

@@ -15,6 +15,13 @@ func NewApp(store *Store) *App { return &App{store: store} }
 
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
 
+func (a *App) ctxOrBackground() context.Context {
+	if a.ctx != nil {
+		return a.ctx
+	}
+	return context.Background()
+}
+
 func (a *App) GetData() Data { return a.store.Snapshot() }
 
 // --- проекты ---
