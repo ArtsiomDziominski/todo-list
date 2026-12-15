@@ -1,0 +1,5 @@
+build/bin
+frontend/wailsjs
+node_modules
+.idea
+*.exe
