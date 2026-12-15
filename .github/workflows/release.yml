@@ -1,0 +1,53 @@
+# Релиз: при пуше тега вида v1.2.3 собирает exe для Windows и публикует его
+# на странице Releases вместе с SHA-256.
+#   git tag v0.3.0
+#   git push origin v0.3.0
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Тесты
+        run: go test ./...
+
+      - name: Wails CLI
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
+
+      - name: Сборка exe
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          wails build -skipbindings -clean -trimpath -ldflags "-X main.appVersion=$version"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $name = "todo-list-$env:TAG-windows-amd64.exe"
+          Move-Item build/bin/todo-list.exe "build/bin/$name"
+          $hash = (Get-FileHash "build/bin/$name" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Out-File -Encoding ascii "build/bin/$name.sha256"
+          "ASSET=build/bin/$name" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Публикация
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          Скачайте **$(Split-Path $env:ASSET -Leaf)** и запустите — установка не нужна (Windows 10/11, WebView2).
+          Данные хранятся в ``%APPDATA%\todo-list\tracker.json``.
+          "@
+          gh release create $env:TAG $env:ASSET "$env:ASSET.sha256" --title "Трекер $env:TAG" --notes $notes --generate-notes

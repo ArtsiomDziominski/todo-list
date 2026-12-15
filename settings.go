@@ -13,7 +13,9 @@ import (
 // minimizedFlag добавляется к команде автозапуска: окно стартует свёрнутым.
 const minimizedFlag = "--minimized"
 
-const appVersion = "0.2.0"
+// appVersion при релизной сборке подставляется из тега:
+// -ldflags "-X main.appVersion=1.2.3" (см. .github/workflows/release.yml).
+var appVersion = "dev"
 
 // Settings — то, что показывает экран «Настройки». Тема хранится в самом
 // интерфейсе (localStorage), здесь — то, что живёт вне него.

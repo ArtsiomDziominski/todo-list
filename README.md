@@ -2,10 +2,14 @@
 
 Десктопное приложение для Windows на Go + [Wails v2](https://wails.io): проекты, метки со стадиями и чек-листами, доска, список, архив, дедлайны с подсветкой просрочки.
 
-## Запуск
+## Скачать
 
-Готовый exe: `build\bin\todo-list.exe` — один файл, устанавливать ничего не нужно (WebView2 уже есть в Windows 11).
-Положите его в постоянную папку (например, `C:\Programs\Трекер\`): автозапуск запоминает путь к exe.
+Последняя версия — на странице [Releases](https://github.com/ArtsiomDziominski/todo-list/releases/latest):
+файл `todo-list-vX.Y.Z-windows-amd64.exe`. Это один файл, устанавливать ничего не нужно (WebView2 уже есть
+в Windows 10/11). Windows SmartScreen может предупредить о неизвестном издателе (exe не подписан):
+«Подробнее» → «Выполнить в любом случае». Рядом лежит `.sha256` для проверки файла.
+
+Положите exe в постоянную папку (например, `C:\Programs\Трекер\`): автозапуск запоминает путь к exe.
 
 ## Данные
 
@@ -25,6 +29,16 @@
 - **Настройки:** автозапуск с Windows (HKCU\…\Run, без прав администратора), «открывать свёрнутым», 5 тем.
 - Горячие клавиши: `Ctrl+N` — новая задача, `Ctrl+F` — поиск, `Esc` — закрыть карточку.
 
+## Релизы
+
+Релиз собирает GitHub Actions (`.github/workflows/release.yml`) при пуше тега `v*`:
+прогоняет тесты, собирает exe с версией из тега и публикует его в Releases.
+
+```powershell
+git tag v0.3.0
+git push origin v0.3.0
+```
+
 ## Разработка
 
 Нужны Go и Wails CLI. Фронтенд — обычные HTML/CSS/ES-модули в `frontend/dist`, без npm.
@@ -32,7 +46,7 @@
 ```powershell
 go test ./...
 wails dev -skipbindings
-wails build -skipbindings -clean -trimpath
+wails build -skipbindings -clean -trimpath   # exe в build\bin
 ```
 
 **Go 1.27 и Wails CLI 2.11.0.** Опубликованный CLI собран с `golang.org/x/tools` v0.30 и под Go 1.27 падает
